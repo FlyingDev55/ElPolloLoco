@@ -1,3 +1,6 @@
+const FULL_CHARGE_DAMAGE_MULTIPLIER = 2;
+const MIN_CHARGE_TIME = 200;
+
 class World {
   character;
   level = level1;
@@ -64,11 +67,7 @@ class World {
     throwableObject.speed = 5 + power * 10;
     throwableObject.speedY = 10 + power * 10;
 
-    throwableObject.damage = 1 + this.character.coinCount * 2;
-
-    if (this.character.coinCount >= 5) {
-      throwableObject.damage += 10;
-    }
+    throwableObject.damage = this.calculateBottleDamage(limitedDuration, power);
 
     this.character.useBottle();
 
@@ -77,6 +76,18 @@ class World {
     console.log(`Throwable object damage: ${throwableObject.damage}`);
 
     this.throwableObjects.push(throwableObject);
+  }
+
+  calculateBottleDamage(duration, power) {
+    let damage = 1 + this.character.coinCount * 2;
+
+    if (this.character.coinCount >= 5) {
+      damage += 10;
+    }
+
+    const charge = duration < MIN_CHARGE_TIME ? 0 : power;
+
+    return damage * (1 + (FULL_CHARGE_DAMAGE_MULTIPLIER - 1) * charge);
   }
 
   createStartClouds() {
@@ -176,7 +187,10 @@ class World {
   checkThrowableObjectCollisions() {
     this.throwableObjects.forEach((throwableObject, index) => {
       this.level.enemies.forEach((enemy) => {
-        if (throwableObject.isColliding(enemy)) {
+        if (
+          !throwableObject.isBroken() &&
+          throwableObject.isColliding(enemy)
+        ) {
           console.log("Throwable object hit enemy!", enemy);
           throwableObject.hit();
           enemy.takeDamage(throwableObject.damage);
