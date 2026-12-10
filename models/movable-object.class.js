@@ -11,7 +11,7 @@ class MovableObject extends DrawableObject {
   animationInterval;
   gravityInterval;
   graphicsInterval;
-  collidingPuffer = 40;
+  collidingPuffer = 20;
 
   offset = {
     top: 0,
@@ -32,7 +32,8 @@ class MovableObject extends DrawableObject {
   isCollidingFromAbove(movableObject) {
     return (
       this.isColliding(movableObject) &&
-      this.speedY <= 0 &&
+      this.isAboveGround() &&
+      this.speedY < 0 &&
       this.lastY + this.height - this.offset.bottom <=
         movableObject.y + movableObject.offset.top + this.collidingPuffer
     );

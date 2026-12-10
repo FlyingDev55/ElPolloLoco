@@ -10,6 +10,5 @@ class CharacterBar extends StatusBar {
 
   constructor() {
     super(CharacterBar.IMAGES);
-    this.setPercentage(0);
   }
 }
