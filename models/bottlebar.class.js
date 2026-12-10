@@ -10,6 +10,18 @@ class BottleBar extends StatusBar {
 
   constructor() {
     super(BottleBar.IMAGES, 30, 100);
-    this.setPercentage(0);
+    this.setBottleCount(0);
+  }
+
+  setBottleCount(count) {
+    this.setPercentage(this.resolveBottlePercentage(count));
+  }
+
+  resolveBottlePercentage(count) {
+    if (count >= MAX_BOTTLES) return 100;
+
+    const bottlesPerStep = MAX_BOTTLES / 5;
+
+    return Math.min(Math.ceil(count / bottlesPerStep) * 20, 80);
   }
 }

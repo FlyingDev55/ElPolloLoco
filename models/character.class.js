@@ -16,7 +16,6 @@ class Character extends MovableObject {
   currentAnimation = "";
   lastY = 0;
   bottleCount = 0;
-  bottleBarTier = 0;
   idleSince = null;
   LONG_IDLE_THRESHOLD = 5000;
 
@@ -247,19 +246,17 @@ class Character extends MovableObject {
   }
 
   canCollectBottle() {
-    return this.bottleBarTier < 100;
+    return this.bottleCount < MAX_BOTTLES;
   }
 
   collectBottle() {
-    this.bottleCount = Math.min(this.bottleCount + 20, 100);
-    this.bottleBarTier = Math.min(this.bottleBarTier + 20, 100);
+    this.bottleCount = Math.min(
+      this.bottleCount + BOTTLES_PER_PICKUP,
+      MAX_BOTTLES,
+    );
   }
 
   useBottle() {
     this.bottleCount--;
-
-    if (this.bottleCount <= this.bottleBarTier - 20) {
-      this.bottleBarTier -= 20;
-    }
   }
 }

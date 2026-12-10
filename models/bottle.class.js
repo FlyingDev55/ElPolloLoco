@@ -1,3 +1,7 @@
+const BOTTLES_PER_PICKUP = 5;
+const MAX_BOTTLES = 25;
+const BOTTLE_RESPAWN_TIME = 60000;
+
 class Bottle extends DrawableObject {
   width = 60;
   height = 80;

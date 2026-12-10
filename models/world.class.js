@@ -13,6 +13,7 @@ class World {
   statusBarCoin;
   statusBarBottle;
   throwableObjects = [];
+  bottleRespawnTimeouts = new Set();
   gameOver = false;
   runInterval;
   drawAnimationFrameId;
@@ -71,7 +72,7 @@ class World {
 
     this.character.useBottle();
 
-    this.statusBarBottle.setPercentage(this.character.bottleBarTier);
+    this.statusBarBottle.setBottleCount(this.character.bottleCount);
 
     console.log(`Throwable object damage: ${throwableObject.damage}`);
 
@@ -110,12 +111,23 @@ class World {
       ) {
         this.character.collectBottle();
 
-        this.statusBarBottle.setPercentage(this.character.bottleBarTier);
+        this.statusBarBottle.setBottleCount(this.character.bottleCount);
+
+        this.scheduleBottleRespawn(bottle);
 
         return false;
       }
       return true;
     });
+  }
+
+  scheduleBottleRespawn(bottle) {
+    const timeout = setTimeout(() => {
+      this.bottleRespawnTimeouts.delete(timeout);
+      this.level.bottles.push(bottle);
+    }, BOTTLE_RESPAWN_TIME);
+
+    this.bottleRespawnTimeouts.add(timeout);
   }
 
   getRandomCloudSpacing() {
@@ -270,6 +282,9 @@ class World {
 
   stopAllIntervals() {
     clearInterval(this.runInterval);
+
+    this.bottleRespawnTimeouts.forEach((timeout) => clearTimeout(timeout));
+    this.bottleRespawnTimeouts.clear();
 
     if (this.drawAnimationFrameId) {
       cancelAnimationFrame(this.drawAnimationFrameId);
