@@ -1,4 +1,5 @@
 class GoldChicken extends Chicken {
+  damage = 15;
   IMAGES_WALKING = [
     "img/3_enemies_chicken/chicken_gold/1_walk/1_w.png",
     "img/3_enemies_chicken/chicken_gold/1_walk/2_w.png",

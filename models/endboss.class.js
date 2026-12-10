@@ -3,6 +3,7 @@ class Endboss extends Chicken {
   height = 400;
   width = 400;
   energy = 100;
+  damage = 20;
   speed = 0;
   DEFAULT_LOCATION = 4000;
   isAttacking = false;

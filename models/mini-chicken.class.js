@@ -3,6 +3,7 @@ class MiniChicken extends Chicken {
   height = 40;
   width = 40;
   energy = 1;
+  damage = 5;
   IMAGES_WALKING = [
     "img/3_enemies_chicken/chicken_small/1_walk/1_w.png",
     "img/3_enemies_chicken/chicken_small/1_walk/2_w.png",

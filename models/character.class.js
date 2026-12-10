@@ -1,4 +1,7 @@
+const DAMAGE_INTERVAL = 1000;
+
 class Character extends MovableObject {
+  HURT_DURATION = DAMAGE_INTERVAL;
   height = 280;
   y = 152;
   world;
@@ -210,7 +213,7 @@ class Character extends MovableObject {
   takeBossHit(enemy) {
     if (this.isHurt()) return;
 
-    this.energy -= 20;
+    this.energy -= enemy.damage;
 
     this.lastHit = Date.now();
 
@@ -235,10 +238,10 @@ class Character extends MovableObject {
     this.world.statusBarCoin.setPercentage(this.coinCount * 20);
   }
 
-  hit() {
+  hit(damage) {
     if (this.isHurt()) return;
 
-    super.hit();
+    this.takeDamage(damage);
 
     this.loseCoins(1);
   }

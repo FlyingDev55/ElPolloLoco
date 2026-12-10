@@ -151,14 +151,11 @@ class World {
         if (enemy instanceof Endboss) {
           enemy.stopAttack();
           this.character.takeBossHit(enemy);
-        } else if (!enemy.hasHitCharacter && !this.character.isHurt()) {
-          enemy.hasHitCharacter = true;
-          this.character.hit();
+        } else {
+          this.character.hit(enemy.damage);
         }
 
         this.statusbar.setPercentage(this.character.energy);
-      } else {
-        enemy.hasHitCharacter = false;
       }
     });
   }
