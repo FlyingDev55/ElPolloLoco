@@ -150,30 +150,21 @@ function initMobileControls() {
   });
 }
 
-function showControls() {
-  document.getElementById("controls-modal").style.display = "flex";
+function showModal(id) {
+  document.getElementById(id).style.display = "flex";
 }
 
-function closeControls() {
-  document.getElementById("controls-modal").style.display = "none";
+function closeModal(id) {
+  document.getElementById(id).style.display = "none";
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-  const modal = document.getElementById("controls-modal");
-  modal?.addEventListener("click", (e) => {
-    if (e.target === modal) {
-      closeControls();
-    }
-  });
-});
-
-document.addEventListener("DOMContentLoaded", () => {
-  const impressumModal = document.getElementById("impressum-modal");
-
-  impressumModal?.addEventListener("click", (e) => {
-    if (e.target === impressumModal) {
-      closeImpressum();
-    }
+  document.querySelectorAll(".controls-modal").forEach((modal) => {
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) {
+        closeModal(modal.id);
+      }
+    });
   });
 });
 
@@ -185,12 +176,4 @@ function toggleFullscreen() {
   } else {
     document.exitFullscreen();
   }
-}
-
-function showImpressum() {
-  document.getElementById("impressum-modal").style.display = "flex";
-}
-
-function closeImpressum() {
-  document.getElementById("impressum-modal").style.display = "none";
 }

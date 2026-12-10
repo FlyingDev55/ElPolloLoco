@@ -33,9 +33,14 @@
   </head>
   <body>
     <div id="start-screen">
-      <button onclick="startGame()">Start Game</button>
-      <button onclick="showControls()">Controls</button>
-      <button class="impressum-btn" onclick="showImpressum()">Impressum</button>
+      <div class="start-buttons">
+        <button onclick="startGame()">Start Game</button>
+        <button onclick="showModal('controls-modal')">Controls</button>
+        <button onclick="showModal('rules-modal')">Rules</button>
+      </div>
+      <button class="impressum-btn" onclick="showModal('impressum-modal')">
+        Impressum
+      </button>
     </div>
     <div id="game-wrapper">
       <canvas id="canvas" width="720" height="480"></canvas>
@@ -70,45 +75,79 @@
 
     <div id="controls-modal" class="controls-modal" style="display: none;">
       <div class="controls-content">
-        <button onclick="closeControls()" class="close-btn">×</button>
+        <button onclick="closeModal('controls-modal')" class="close-btn">
+          ×
+        </button>
         <h2>Steuerung</h2>
-        <div class="controls-list">
-          <div class="control-item">
-            <span class="control-key">SPACE</span>
-            <span class="control-action">Jump</span>
+        <div class="controls-body">
+          <div class="controls-list">
+            <div class="control-item">
+              <span class="control-key">SPACE</span>
+              <span class="control-action">Jump</span>
+            </div>
+            <div class="control-item">
+              <span class="control-key">← →</span>
+              <span class="control-action">Move</span>
+            </div>
+            <div class="control-item">
+              <span class="control-key">D</span>
+              <span class="control-action">Throw Bottle</span>
+            </div>
+            <div class="control-item">
+              <span class="control-key">D (hold)</span>
+              <span class="control-action">Load Throw</span>
+            </div>
+            <div class="control-item">
+              <span class="control-key">F</span>
+              <span class="control-action">Fullscreen</span>
+            </div>
           </div>
-          <div class="control-item">
-            <span class="control-key">← →</span>
-            <span class="control-action">Move</span>
-          </div>
-          <div class="control-item">
-            <span class="control-key">D</span>
-            <span class="control-action">Throw Bottle</span>
-          </div>
-          <div class="control-item">
-            <span class="control-key">D (hold)</span>
-            <span class="control-action">Load Throw</span>
-          </div>
-          <div class="control-item">
-            <span class="control-key">F</span>
-            <span class="control-action">Fullscreen</span>
-          </div>
+        </div>
+      </div>
+    </div>
+    <div id="rules-modal" class="controls-modal" style="display: none;">
+      <div class="controls-content">
+        <button onclick="closeModal('rules-modal')" class="close-btn">×</button>
+
+        <h2>Rules</h2>
+
+        <div class="controls-body">
+          <p>
+            Collect the chili bottles scattered on the ground and throw them at
+            the final boss waiting at the end of the map to defeat him.
+          </p>
+
+          <p>
+            Golden chickens give you coins. Every coin you collect boosts Pepe's
+            motivation and increases the damage of his bottle throws. Without any
+            coins, a regular big chicken has to be hit with two bottles before it
+            is defeated.
+          </p>
+
+          <p>
+            You can also increase the damage by charging your throw before
+            releasing the bottle.
+          </p>
         </div>
       </div>
     </div>
     <div id="impressum-modal" class="controls-modal" style="display: none;">
       <div class="controls-content">
-        <button onclick="closeImpressum()" class="close-btn">×</button>
+        <button onclick="closeModal('impressum-modal')" class="close-btn">
+          ×
+        </button>
 
         <h2>Impressum</h2>
 
-        <p>
-          Sahin Varol<br />
-          Am Flachsrosterweg 1<br />
-          51061 Köln
-        </p>
+        <div class="controls-body">
+          <p>
+            Sahin Varol<br />
+            Am Flachsrosterweg 1<br />
+            51061 Köln
+          </p>
 
-        <p>E-Mail: sahin@varol-dev.com</p>
+          <p>E-Mail: sahin@varol-dev.com</p>
+        </div>
       </div>
     </div>
   </body>
