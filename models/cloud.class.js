@@ -1,3 +1,6 @@
+const CLOUD_SPACING_MIN = 1000;
+const CLOUD_SPACING_MAX = 1200;
+
 class Cloud extends MovableObject {
   width = 500;
   height = 250;

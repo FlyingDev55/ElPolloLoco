@@ -1,6 +1,7 @@
 let canvas;
 let world;
 let keyboard;
+let mobileControlsInitialized = false;
 
 function startGame() {
   document.body.classList.add("game-running");
@@ -90,6 +91,9 @@ window.addEventListener("keyup", (event) => {
 });
 
 function initMobileControls() {
+  if (mobileControlsInitialized) return;
+  mobileControlsInitialized = true;
+
   const btnLeft = document.getElementById("btn-left");
   const btnRight = document.getElementById("btn-right");
   const btnJump = document.getElementById("btn-jump");

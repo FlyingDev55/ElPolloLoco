@@ -126,7 +126,9 @@ class Character extends MovableObject {
 
   applyMovement() {
     if (this.knockbackSpeed === 0) {
-      if (this.world.keyboard.right && this.x < this.world.level.levelWidth) {
+      const maxX = this.world.level.levelWidth - this.width;
+
+      if (this.world.keyboard.right && this.x < maxX) {
         this.moveRight(this.speed);
       } else if (this.world.keyboard.left && this.x > 0) {
         this.moveLeft(this.speed);
@@ -137,7 +139,8 @@ class Character extends MovableObject {
   applyKnockback() {
     if (this.knockbackSpeed !== 0) {
       this.x += this.knockbackSpeed;
-      this.x = Math.max(0, Math.min(this.x, this.world.level.levelWidth));
+      const maxX = this.world.level.levelWidth - this.width;
+      this.x = Math.max(0, Math.min(this.x, maxX));
 
       this.knockbackSpeed *= 0.85;
 

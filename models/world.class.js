@@ -13,6 +13,7 @@ class World {
   gameOver = false;
   runInterval;
   drawAnimationFrameId;
+  nextCloudSpacing;
 
   constructor(canvas, keyboard, level = level1) {
     this.canvas = canvas;
@@ -25,7 +26,7 @@ class World {
     this.statusBarBottle = new BottleBar();
     this.level = level;
     this.setWorld();
-    this.startCloudSpawning();
+    this.createStartClouds();
     this.draw();
     this.run();
   }
@@ -41,6 +42,7 @@ class World {
       this.cleanUpThrowableObjects();
       this.cleanUpEnemies();
       this.cleanUpClouds();
+      this.spawnCloudIfNeeded();
       this.checkGameOver();
       this.checkWin();
     }, 1000 / 25);
@@ -77,15 +79,15 @@ class World {
     this.throwableObjects.push(throwableObject);
   }
 
-  startCloudSpawning() {
-    this.scheduleNextCloud();
-  }
+  createStartClouds() {
+    let x = Math.random() * 200;
 
-  scheduleNextCloud() {
-    this.cloudSpawnTimeout = setTimeout(() => {
-      this.spawnCloud();
-      this.scheduleNextCloud();
-    }, this.getRandomCloudSpawningTime());
+    while (x < this.level.levelWidth) {
+      this.addCloud(x);
+      x += this.getRandomCloudSpacing();
+    }
+
+    this.nextCloudSpacing = this.getRandomCloudSpacing();
   }
 
   checkBottleCollisions() {
@@ -105,18 +107,26 @@ class World {
     });
   }
 
-  getRandomCloudSpawningTime() {
-    return 2000 + Math.random() * 4000;
+  getRandomCloudSpacing() {
+    const range = CLOUD_SPACING_MAX - CLOUD_SPACING_MIN;
+    return CLOUD_SPACING_MIN + Math.random() * range;
   }
 
-  spawnCloud() {
-    const rightEdge = -this.camera_x + this.canvas.width;
-    let cloudPositionX = rightEdge + 200;
-    let cloudPositionY = Math.random() * 150;
-    let cloud = new Cloud(cloudPositionX, cloudPositionY);
-    cloud.speed = cloud.speed + Math.random() * 0.3;
-
+  addCloud(x) {
+    const cloud = new Cloud(x, Math.random() * 150);
     this.level.clouds.push(cloud);
+    return cloud;
+  }
+
+  // Neue Wolke am rechten Mapende, sobald die letzte weit genug weg ist
+  spawnCloudIfNeeded() {
+    const rightmostX = Math.max(0, ...this.level.clouds.map((cloud) => cloud.x));
+
+    if (this.level.levelWidth - rightmostX < this.nextCloudSpacing) return;
+
+    const cloud = this.addCloud(this.level.levelWidth);
+    cloud.speed = cloud.speed + Math.random() * 0.3;
+    this.nextCloudSpacing = this.getRandomCloudSpacing();
   }
 
   addEnemy(enemy) {
@@ -213,8 +223,7 @@ class World {
 
   cleanUpClouds() {
     this.level.clouds = this.level.clouds.filter((cloud) => {
-      const screenX = cloud.x + this.camera_x;
-      if (screenX < -600) {
+      if (cloud.x + cloud.width < 0) {
         cloud.destroy();
         return false;
       }
@@ -247,7 +256,6 @@ class World {
 
   stopAllIntervals() {
     clearInterval(this.runInterval);
-    clearTimeout(this.cloudSpawnTimeout);
 
     if (this.drawAnimationFrameId) {
       cancelAnimationFrame(this.drawAnimationFrameId);

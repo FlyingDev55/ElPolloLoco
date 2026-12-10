@@ -26,13 +26,8 @@ function createLevel1() {
     endboss,
   ];
 
-  const cloudsAtStart = createCloudsAtStart(levelMap.get(1));
-
-  const level = new Level(
-    listOfStartChicken,
-    cloudsAtStart,
-    createBackgroundObjects(1),
-  );
+  
+  const level = new Level(listOfStartChicken, [], createBackgroundObjects(1));
 
   level.levelWidth = levelMap.get(1);
 
@@ -68,21 +63,6 @@ function createBottles(count, minX, maxX, minSpacing) {
 }
 
 const level1 = createLevel1();
-
-function createCloudsAtStart(levelWidth) {
-  const clouds = [];
-  const spacing = 400;
-
-  for (let x = 0; x < levelWidth; x += spacing) {
-    const randomOffset = Math.random() * 200;
-    const cloudX = x + randomOffset;
-    const cloudY = Math.random() * 150;
-
-    clouds.push(new Cloud(cloudX, cloudY));
-  }
-
-  return clouds;
-}
 
 function createBackgroundObjects(levelNumber) {
   const baseLayerPaths = [
