@@ -158,8 +158,14 @@ class Character extends MovableObject {
 
   applyJump() {
     if (this.world.keyboard.space && !this.isAboveGround()) {
+      if (this.speedY <= 0) AudioHub.playOne(AudioHub.JUMP);
       this.jump();
     }
+  }
+
+  takeDamage(amount) {
+    super.takeDamage(amount);
+    AudioHub.playOne(AudioHub.HURT);
   }
 
   isFalling() {

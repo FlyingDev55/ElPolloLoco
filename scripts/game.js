@@ -12,6 +12,7 @@ function startGame() {
   world = new World(canvas, keyboard, createLevel1());
 
   initMobileControls();
+  AudioHub.startMusic();
   console.log("My world is: ", world.character);
 }
 
@@ -30,6 +31,7 @@ function restartGame() {
   keyboard = new Keyboard();
   world = new World(canvas, keyboard, createLevel1());
   initMobileControls();
+  AudioHub.startMusic();
 }
 
 function goToStartScreen() {
@@ -48,6 +50,8 @@ function goToStartScreen() {
 }
 
 window.addEventListener("keydown", (event) => {
+  if (!keyboard) return;
+
   if (event.key === "ArrowRight") {
     keyboard.right = true;
   }
@@ -60,10 +64,7 @@ window.addEventListener("keydown", (event) => {
   }
 
   if (event.key === "d") {
-    if (!keyboard.d) {
-      keyboard.dPressedAt = Date.now();
-    }
-    keyboard.d = true;
+    startThrowCharge();
   }
 
   if (event.key === "f") {
@@ -72,6 +73,8 @@ window.addEventListener("keydown", (event) => {
 });
 
 window.addEventListener("keyup", (event) => {
+  if (!keyboard) return;
+
   if (event.key === "ArrowRight") {
     keyboard.right = false;
   }
@@ -82,13 +85,27 @@ window.addEventListener("keyup", (event) => {
     keyboard.space = false;
   }
   if (event.key === "d") {
-    keyboard.d = false;
-
-    const pressDuration = Date.now() - keyboard.dPressedAt;
-
-    world.throwBottle(pressDuration);
+    releaseThrow();
   }
 });
+
+function startThrowCharge() {
+  if (!keyboard.d) {
+    keyboard.dPressedAt = Date.now();
+    world?.startThrowCharge();
+  }
+
+  keyboard.d = true;
+}
+
+function releaseThrow() {
+  keyboard.d = false;
+
+  const pressDuration = Date.now() - keyboard.dPressedAt;
+
+  world?.stopThrowCharge();
+  world?.throwBottle(pressDuration);
+}
 
 function initMobileControls() {
   if (mobileControlsInitialized) return;
@@ -131,24 +148,55 @@ function initMobileControls() {
 
   btnThrow.addEventListener("touchstart", (e) => {
     e.preventDefault();
-
-    if (!keyboard.d) {
-      keyboard.dPressedAt = Date.now();
-    }
-
-    keyboard.d = true;
+    startThrowCharge();
   });
 
   btnThrow.addEventListener("touchend", (e) => {
     e.preventDefault();
+    releaseThrow();
+  });
 
+  btnThrow.addEventListener("touchcancel", () => {
     keyboard.d = false;
-
-    const pressDuration = Date.now() - keyboard.dPressedAt;
-
-    world.throwBottle(pressDuration);
+    world?.stopThrowCharge();
   });
 }
+
+function toggleMute(button) {
+  AudioHub.toggleMute();
+  updateMuteButton();
+  button.blur();
+}
+
+function updateMuteButton() {
+  const button = document.getElementById("btn-mute");
+  const label = AudioHub.isMuted ? "Unmute" : "Mute";
+
+  button.classList.toggle("muted", AudioHub.isMuted);
+  button.setAttribute("aria-label", label);
+  button.title = label;
+}
+
+function playClickSound(event) {
+  const menuButtons =
+    "#start-screen button, .close-btn, .game-over-buttons button";
+
+  if (event.target.closest(menuButtons)) {
+    AudioHub.playOne(AudioHub.CLICK);
+  }
+}
+
+function moveMuteButton() {
+  const parent = document.fullscreenElement ?? document.body;
+  parent.appendChild(document.getElementById("btn-mute"));
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  AudioHub.init();
+  updateMuteButton();
+  document.addEventListener("click", playClickSound);
+  document.addEventListener("fullscreenchange", moveMuteButton);
+});
 
 function showModal(id) {
   document.getElementById(id).style.display = "flex";

@@ -1,35 +1,232 @@
 class AudioHub {
-  static CHICKENDEAD = new Audio("audio/sounds/chickenshout.mp3");
+  static MUSIC_VOLUME = 0.3;
+  static EFFECTS_VOLUME = 0.7;
+  static MUTE_STORAGE_KEY = "elPolloLocoMuted";
+  static SILENCE_THRESHOLD = 0.001;
 
-  // Array, das alle definierten Audio-Dateien enthält
-  static allSounds = [AudioHub.PIANO, AudioHub.GUITAR, AudioHub.DRUMS];
+  static BACKGROUND_MUSIC = "audio/sounds/background_music.mp3";
+  static JUMP = "audio/sounds/jump.mp3";
+  static COIN = "audio/sounds/coin.mp3";
+  static BOTTLE_COLLECT = "audio/sounds/bottle_collect.mp3";
+  static THROW_CHARGE = "audio/sounds/throw_charge.mp3";
+  static CHARGE_FULL = "audio/sounds/charge_full.mp3";
+  static THROW = "audio/sounds/throw.mp3";
+  static BOTTLE_BREAK = "audio/sounds/bottle_break.mp3";
+  static HURT = "audio/sounds/hurt.mp3";
+  static CHICKEN_STOMP = "audio/sounds/chicken_stomp.mp3";
+  static ENDBOSS_HIT = "audio/sounds/endboss_hit.mp3";
+  static CLICK = "audio/sounds/click.mp3";
+  static WIN = "audio/sounds/win.mp3";
+  static GAME_OVER = "audio/sounds/game_over.mp3";
 
-  // Spielt eine einzelne Audiodatei ab
-  static playOne(sound) {
+  static allSounds = [
+    AudioHub.BACKGROUND_MUSIC,
+    AudioHub.JUMP,
+    AudioHub.COIN,
+    AudioHub.BOTTLE_COLLECT,
+    AudioHub.THROW_CHARGE,
+    AudioHub.CHARGE_FULL,
+    AudioHub.THROW,
+    AudioHub.BOTTLE_BREAK,
+    AudioHub.HURT,
+    AudioHub.CHICKEN_STOMP,
+    AudioHub.ENDBOSS_HIT,
+    AudioHub.CLICK,
+    AudioHub.WIN,
+    AudioHub.GAME_OVER,
+  ];
+
+  static isMuted = AudioHub.readMuted();
+  static buffers = new Map();
+  static playingSounds = new Map();
+  static context = null;
+  static masterGain = null;
+  static musicGain = null;
+  static effectsGain = null;
+  static musicSource = null;
+  static isMusicRequested = false;
+
+  static init() {
+    AudioHub.allSounds.forEach((sound) => AudioHub.load(sound));
+    document.addEventListener(
+      "visibilitychange",
+      AudioHub.handleVisibilityChange,
+    );
+  }
+
+  static async load(sound) {
+    try {
+      const response = await fetch(sound);
+      if (!response.ok) return;
+
+      const data = await response.arrayBuffer();
+      const decoder = new OfflineAudioContext(1, 1, 44100);
+      AudioHub.buffers.set(sound, await decoder.decodeAudioData(data));
+
+      if (sound === AudioHub.BACKGROUND_MUSIC && AudioHub.isMusicRequested) {
+        AudioHub.startMusicSource();
+      }
+    } catch (error) {
+      console.warn("Sound konnte nicht geladen werden:", sound);
+    }
+  }
+
+  static unlock() {
+    if (!AudioHub.context) AudioHub.createContext();
+
+    if (AudioHub.context?.state !== "running" && !document.hidden) {
+      AudioHub.context?.resume().catch(() => {});
+    }
+  }
+
+  static createContext() {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return;
+
+    AudioHub.context = new AudioContextClass();
+    AudioHub.masterGain = AudioHub.createGain(
+      AudioHub.isMuted ? 0 : 1,
+      AudioHub.context.destination,
+    );
+    AudioHub.musicGain = AudioHub.createGain(
+      AudioHub.MUSIC_VOLUME,
+      AudioHub.masterGain,
+    );
+    AudioHub.effectsGain = AudioHub.createGain(
+      AudioHub.EFFECTS_VOLUME,
+      AudioHub.masterGain,
+    );
+  }
+
+  static createGain(volume, output) {
+    const gain = AudioHub.context.createGain();
+    gain.gain.value = volume;
+    gain.connect(output);
+    return gain;
+  }
+
+  static createSource(sound, output) {
+    const buffer = AudioHub.buffers.get(sound);
+    if (!buffer || !AudioHub.context) return null;
+
+    const source = AudioHub.context.createBufferSource();
+    source.buffer = buffer;
+    source.connect(output);
+    return source;
+  }
+
+  static setSeamlessLoop(source) {
+    const samples = source.buffer.getChannelData(0);
+    const isAudible = (sample) => Math.abs(sample) > AudioHub.SILENCE_THRESHOLD;
+    const first = Math.max(samples.findIndex(isAudible), 0);
+    const last = samples.findLastIndex(isAudible);
+
+    source.loop = true;
+    source.loopStart = first / source.buffer.sampleRate;
+    source.loopEnd = (last + 1) / source.buffer.sampleRate;
+  }
+
+  static playOne(sound, loop = false) {
     // instrumentId nur wichtig für die Visualisierung
-    sound.volume = 0.2; // Setzt die Lautstärke auf 0.2 = 20% / 1 = 100%
-    sound.currentTime = 0; // Startet ab einer bestimmten stelle (0=Anfang/ 5 = 5 sec.)
-    sound.play();
+    if (AudioHub.isMuted || document.hidden) return;
+
+    AudioHub.unlock();
+    const source = AudioHub.createSource(sound, AudioHub.effectsGain);
+    if (!source) return;
+
+    if (loop) AudioHub.setSeamlessLoop(source);
+
+    AudioHub.playingSounds.set(source, sound);
+    source.onended = () => AudioHub.playingSounds.delete(source);
+    source.start(0, source.loopStart);
   }
 
-  // Stoppt das Abspielen aller Audiodateien
+  static startMusic() {
+    AudioHub.stopMusic();
+    AudioHub.isMusicRequested = true;
+    AudioHub.unlock();
+    AudioHub.startMusicSource();
+  }
+
+  static startMusicSource() {
+    if (AudioHub.musicSource) return;
+
+    const source = AudioHub.createSource(
+      AudioHub.BACKGROUND_MUSIC,
+      AudioHub.musicGain,
+    );
+    if (!source) return;
+
+    AudioHub.setSeamlessLoop(source);
+    source.start(0, source.loopStart);
+    AudioHub.musicSource = source;
+  }
+
+  static stopMusic() {
+    AudioHub.isMusicRequested = false;
+    AudioHub.musicSource?.stop();
+    AudioHub.musicSource = null;
+  }
+
   static stopAll() {
-    AudioHub.allSounds.forEach((sound) => {
-      sound.pause(); // Pausiert jedes Audio in der Liste
-    });
-    document.getElementById("volume").value = 0.2; // Setzt den Sound-Slider wieder auf 0.2
-    const instrumentImages = document.querySelectorAll(".sound_img"); // nur wichtig für die Visualisierung
-    instrumentImages.forEach((img) => img.classList.remove("active")); // nur wichtig für die Visualisierung
+    AudioHub.stopMusic();
+    AudioHub.stopEffects();
   }
 
-  // Stoppt das Abspielen einer einzelnen Audiodatei
+  static stopEffects() {
+    AudioHub.playingSounds.forEach((sound, source) => source.stop());
+    AudioHub.playingSounds.clear();
+  }
+
   static stopOne(sound) {
-    sound.pause(); // Pausiert das übergebene Audio
+    AudioHub.playingSounds.forEach((playingSound, source) => {
+      if (playingSound !== sound) return;
+
+      source.stop();
+      AudioHub.playingSounds.delete(source);
+    });
   }
 
-  // ##########################################################################################################################
-  // ################################################  Sound Slider - BONUS !  ################################################
-  // Setzt die Lautstärke für alle Audiodateien
+  static toggleMute() {
+    AudioHub.setMuted(!AudioHub.isMuted);
+    AudioHub.unlock();
+    AudioHub.playOne(AudioHub.CLICK);
+  }
+
+  static setMuted(muted) {
+    AudioHub.isMuted = muted;
+    AudioHub.saveMuted();
+
+    if (AudioHub.masterGain) AudioHub.masterGain.gain.value = muted ? 0 : 1;
+    if (muted) AudioHub.stopEffects();
+  }
+
+  static readMuted() {
+    try {
+      return localStorage.getItem(AudioHub.MUTE_STORAGE_KEY) === "true";
+    } catch (error) {
+      return false;
+    }
+  }
+
+  static saveMuted() {
+    try {
+      localStorage.setItem(AudioHub.MUTE_STORAGE_KEY, AudioHub.isMuted);
+    } catch (error) {
+      console.warn("Mute-Status konnte nicht gespeichert werden.");
+    }
+  }
+
+  static handleVisibilityChange() {
+    if (!AudioHub.context) return;
+
+    if (document.hidden) {
+      AudioHub.context.suspend().catch(() => {});
+    } else {
+      AudioHub.context.resume().catch(() => {});
+    }
+  }
+
   static objSetVolume(volumeSlider) {
     let volumeValue = document.getElementById("volume").value; // Holt den aktuellen Lautstärkewert aus dem Inputfeld
     volumeSlider.forEach((sound) => {

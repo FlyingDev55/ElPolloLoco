@@ -81,6 +81,7 @@ class ThrowableObject extends MovableObject {
       this.energy = 0;
       this.lastHit = Date.now();
       this.currentImageBottleBroken = 0;
+      AudioHub.playOne(AudioHub.BOTTLE_BREAK);
     }
   }
 }

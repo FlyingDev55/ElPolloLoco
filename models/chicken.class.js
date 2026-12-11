@@ -65,6 +65,18 @@ class Chicken extends MovableObject {
     }, 200);
   }
 
+  takeDamage(amount) {
+    const wasAlive = !this.isDead();
+
+    super.takeDamage(amount);
+
+    if (wasAlive) this.playDamageSound();
+  }
+
+  playDamageSound() {
+    if (this.isDead()) AudioHub.playOne(AudioHub.CHICKEN_STOMP);
+  }
+
   hit() {
     super.hit();
 

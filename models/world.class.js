@@ -1,5 +1,6 @@
 const FULL_CHARGE_DAMAGE_MULTIPLIER = 2;
 const MIN_CHARGE_TIME = 200;
+const MAX_CHARGE_TIME = 3000;
 
 class World {
   character;
@@ -14,6 +15,7 @@ class World {
   statusBarBottle;
   throwableObjects = [];
   bottleRespawnTimeouts = new Set();
+  chargeFullTimeout;
   gameOver = false;
   runInterval;
   drawAnimationFrameId;
@@ -52,12 +54,28 @@ class World {
     }, 1000 / 25);
   }
 
-  throwBottle(duration) {
-    if (this.character.bottleCount <= 0) return;
+  startThrowCharge() {
+    if (this.gameOver || this.character.bottleCount <= 0) return;
 
-    const maxTime = 3000;
-    const limitedDuration = Math.min(duration, maxTime);
-    const power = limitedDuration / maxTime;
+    AudioHub.playOne(AudioHub.THROW_CHARGE, true);
+
+    this.chargeFullTimeout = setTimeout(() => {
+      AudioHub.playOne(AudioHub.CHARGE_FULL);
+    }, MAX_CHARGE_TIME);
+  }
+
+  stopThrowCharge() {
+    clearTimeout(this.chargeFullTimeout);
+    AudioHub.stopOne(AudioHub.THROW_CHARGE);
+  }
+
+  throwBottle(duration) {
+    if (this.gameOver || this.character.bottleCount <= 0) return;
+
+    const limitedDuration = Math.min(duration, MAX_CHARGE_TIME);
+    const power = limitedDuration / MAX_CHARGE_TIME;
+
+    AudioHub.playOne(AudioHub.THROW);
 
     let throwableObject = new ThrowableObject(
       this.character.x + 50,
@@ -110,6 +128,7 @@ class World {
         this.character.isColliding(bottle)
       ) {
         this.character.collectBottle();
+        AudioHub.playOne(AudioHub.BOTTLE_COLLECT);
 
         this.statusBarBottle.setBottleCount(this.character.bottleCount);
 
@@ -187,6 +206,7 @@ class World {
     this.level.coins = this.level.coins.filter((coin) => {
       if (coin.isCollectable && this.character.isColliding(coin)) {
         this.character.collectCoin();
+        AudioHub.playOne(AudioHub.COIN);
 
         this.statusBarCoin.setPercentage(this.character.coinCount * 20);
 
@@ -283,6 +303,9 @@ class World {
   stopAllIntervals() {
     clearInterval(this.runInterval);
 
+    this.stopThrowCharge();
+    AudioHub.stopAll();
+
     this.bottleRespawnTimeouts.forEach((timeout) => clearTimeout(timeout));
     this.bottleRespawnTimeouts.clear();
 
@@ -321,10 +344,12 @@ class World {
   }
 
   showGameOverScreen() {
+    AudioHub.playOne(AudioHub.GAME_OVER);
     document.getElementById("game-over-screen").style.display = "flex";
   }
 
   showWinScreen() {
+    AudioHub.playOne(AudioHub.WIN);
     document.getElementById("win-screen").style.display = "flex";
   }
 

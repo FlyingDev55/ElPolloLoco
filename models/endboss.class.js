@@ -236,6 +236,10 @@ class Endboss extends Chicken {
     }, 1000 / 60);
   }
 
+  playDamageSound() {
+    AudioHub.playOne(AudioHub.ENDBOSS_HIT);
+  }
+
   hit() {
     super.hit();
 

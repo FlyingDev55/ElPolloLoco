@@ -285,6 +285,67 @@ body.game-running #game-wrapper {
   transform: translateX(-50%);
 }
 
+.mute-btn {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  width: 48px;
+  height: 48px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 0;
+  background: linear-gradient(180deg, #ffb300, #ff6f00);
+  border: 3px solid #8b2c00;
+  border-radius: 50%;
+  box-shadow: 0 4px 0 #8b2c00;
+  cursor: pointer;
+  touch-action: manipulation;
+  z-index: 10000;
+}
+
+.mute-btn:hover {
+  filter: brightness(1.2);
+}
+
+.mute-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #8b2c00;
+}
+
+.mute-btn svg {
+  width: 28px;
+  height: 28px;
+  fill: none;
+  stroke: black;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.mute-btn .speaker {
+  fill: black;
+}
+
+.mute-btn .sound-off,
+.mute-btn.muted .sound-on {
+  display: none;
+}
+
+.mute-btn.muted .sound-off {
+  display: inline;
+}
+
+@media (orientation: landscape) and (hover: none),
+  (orientation: landscape) and (max-width: 860px) {
+  .mute-btn {
+    top: 25vh;
+    right: 6px;
+    width: 44px;
+    height: 44px;
+  }
+}
+
 @media (hover: none) and (orientation: portrait) {
   html,
   body {
