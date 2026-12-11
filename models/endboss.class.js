@@ -1,21 +1,81 @@
+/**
+ * The end boss. It waits at its home position, spawns chickens, attacks when Pepe comes close and then walks back.
+ * @extends Chicken
+ */
 class Endboss extends Chicken {
   y = 60;
   height = 400;
   width = 400;
+  /**
+   * Health of the boss.
+   * @type {number}
+   */
   energy = 150;
+  /**
+   * Energy Pepe loses when the boss touches him.
+   * @type {number}
+   */
   damage = 20;
   speed = 0;
+  /**
+   * X coordinate of the home position.
+   * @type {number}
+   */
   DEFAULT_LOCATION = 4000;
+  /**
+   * Whether the boss is currently charging to the left.
+   * @type {boolean}
+   */
   isAttacking = false;
+  /**
+   * Whether the boss is walking back to its home position.
+   * @type {boolean}
+   */
   isReturning = false;
+  /**
+   * X coordinate at which the current attack ends.
+   * @type {number}
+   */
   attackTargetX = 0;
+  /**
+   * Horizontal distance in pixels at which the boss notices Pepe.
+   * @type {number}
+   */
   agroDistance = 250;
+  /**
+   * Timestamps of the stomps within the rage time window.
+   * @type {number[]}
+   */
   recentHits = [];
+  /**
+   * Number of stomps within the rage time window that triggers an attack.
+   * @type {number}
+   */
   rageThreshold = 3;
+  /**
+   * Pixels per movement tick while attacking.
+   * @type {number}
+   */
   attackSpeed = 8;
+  /**
+   * Pixels per movement tick while walking back.
+   * @type {number}
+   */
   returnSpeed = 4;
+  /**
+   * Time span in milliseconds in which stomps are counted.
+   * @type {number}
+   */
   rageTimeWindow = 3000;
+  /**
+   * Whether the boss is showing its warning animation before an attack.
+   * @type {boolean}
+   */
   isAlerted = false;
+  /**
+   * Prevents a new alert until the boss is back home.
+   * @type {boolean}
+   */
   hasSeenCharacter = false;
 
   IMAGES_WALKING = [
@@ -59,6 +119,10 @@ class Endboss extends Chicken {
     "img/4_enemie_boss_chicken/5_dead/G26.png",
   ];
 
+  /**
+   * Insets of the main hitbox relative to the image.
+   * @type {Offset}
+   */
   offset = {
     top: 80,
     left: 40,
@@ -66,6 +130,10 @@ class Endboss extends Chicken {
     bottom: 200,
   };
 
+  /**
+   * Insets of a second hitbox that covers the body.
+   * @type {Offset}
+   */
   bodyOffset = {
     top: 200,
     left: 70,
@@ -73,6 +141,9 @@ class Endboss extends Chicken {
     bottom: 100,
   };
 
+  /**
+   * Creates the boss at its home position, preloads its images and starts spawning chickens and watching for Pepe.
+   */
   constructor() {
     super();
     this.loadImage("img/4_enemie_boss_chicken/1_walk/G1.png");
@@ -86,6 +157,10 @@ class Endboss extends Chicken {
     this.startAiLoop();
   }
 
+  /**
+   * Starts the graphics interval, which runs every 120 ms and shows the animation for the current state: dead, hurt, alert, attacking, returning or standing.
+   * @override
+   */
   changeGraphics() {
     this.graphicsInterval = setInterval(() => {
       if (this.isDead()) {
@@ -117,6 +192,9 @@ class Endboss extends Chicken {
     }, 120);
   }
 
+  /**
+   * Starts the AI interval, which runs every 200 ms and alerts the boss when Pepe comes too close.
+   */
   startAiLoop() {
     this.aiInterval = setInterval(() => {
       if (this.isDead()) return;
@@ -127,6 +205,9 @@ class Endboss extends Chicken {
     }, 200);
   }
 
+  /**
+   * Shows the warning animation and starts the attack after one second.
+   */
   enterAlertMode() {
     this.hasSeenCharacter = true;
     this.isAlerted = true;
@@ -138,6 +219,10 @@ class Endboss extends Chicken {
     }, 1000);
   }
 
+  /**
+   * Checks whether Pepe is closer than the agro distance.
+   * @returns {boolean} True if Pepe is within range
+   */
   isCharacterTooClose() {
     if (!this.world) return false;
 
@@ -146,10 +231,16 @@ class Endboss extends Chicken {
     return distance < this.agroDistance;
   }
 
+  /**
+   * Starts the endless spawning of chickens.
+   */
   startSpawning() {
     this.scheduleNextSpawn();
   }
 
+  /**
+   * Spawns a chicken after a random delay and then schedules the next one.
+   */
   scheduleNextSpawn() {
     this.spawnTimeout = setTimeout(() => {
       this.spawnChicken();
@@ -157,6 +248,9 @@ class Endboss extends Chicken {
     }, this.getRandomSpawnTime());
   }
 
+  /**
+   * Makes the boss charge to a point up to 250 pixels beyond Pepe. Does nothing while the boss is dead, attacking or returning.
+   */
   startAttack() {
     if (!this.world || this.isDead()) return;
 
@@ -175,6 +269,9 @@ class Endboss extends Chicken {
     this.speed = 10;
   }
 
+  /**
+   * Adds a new enemy to the world next to the boss: a small chicken in half of the cases, otherwise a regular one or, in one of three such cases, a golden one that is five times faster and carries a coin.
+   */
   spawnChicken() {
     if (!this.world) return;
 
@@ -196,10 +293,18 @@ class Endboss extends Chicken {
     this.world.addEnemy(chicken);
   }
 
+  /**
+   * Picks the delay before the next chicken appears.
+   * @returns {number} Delay in milliseconds between 1000 and 3000
+   */
   getRandomSpawnTime() {
     return 1000 + Math.random() * 2000;
   }
 
+  /**
+   * Starts the movement interval, which runs 60 times per second and moves the boss while it attacks or returns.
+   * @override
+   */
   calculateMovement() {
     this.moveInterval = setInterval(() => {
       if (this.isDead()) {
@@ -236,16 +341,27 @@ class Endboss extends Chicken {
     }, 1000 / 60);
   }
 
+  /**
+   * Plays the boss hit sound, which happens on every hit.
+   * @override
+   */
   playDamageSound() {
     AudioHub.playOne(AudioHub.ENDBOSS_HIT);
   }
 
+  /**
+   * Handles a stomp on the boss and checks whether it becomes enraged.
+   * @override
+   */
   hit() {
     super.hit();
 
     this.registerHitReaction();
   }
 
+  /**
+   * Remembers the time of a stomp and starts an attack once enough stomps happen within the rage time window.
+   */
   registerHitReaction() {
     const now = Date.now();
 
@@ -262,6 +378,9 @@ class Endboss extends Chicken {
     }
   }
 
+  /**
+   * Aborts the attack and sends the boss back to its home position.
+   */
   stopAttack() {
     this.isAttacking = false;
     this.isReturning = true;

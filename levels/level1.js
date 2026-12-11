@@ -1,13 +1,33 @@
+/**
+ * Width of each level in pixels, keyed by the level number.
+ * @type {Map<number, number>}
+ */
 const levelMap = new Map([
   [1, 4320],
   [2, 8640],
   [3, 17280],
 ]);
 
+/**
+ * Number of bottles placed in the level.
+ * @type {number}
+ */
 const BOTTLE_SPAWN_COUNT = 12;
+/**
+ * Minimum distance in pixels between two bottles.
+ * @type {number}
+ */
 const BOTTLE_MIN_SPACING = 200;
+/**
+ * Leftmost position at which a bottle can be placed.
+ * @type {number}
+ */
 const BOTTLE_SPAWN_START_X = 300;
 
+/**
+ * Builds a new instance of level 1 with its enemies, background and randomly placed bottles.
+ * @returns {Level} The new level
+ */
 function createLevel1() {
   const endboss = new Endboss();
 
@@ -41,6 +61,14 @@ function createLevel1() {
   return level;
 }
 
+/**
+ * Creates bottles at random positions that keep a minimum distance from each other. Returns fewer bottles if there is not enough room.
+ * @param {number} count - Desired number of bottles
+ * @param {number} minX - Leftmost position
+ * @param {number} maxX - Rightmost position
+ * @param {number} minSpacing - Minimum distance between two bottles
+ * @returns {Bottle[]} The placed bottles
+ */
 function createBottles(count, minX, maxX, minSpacing) {
   const positions = [];
   const maxAttempts = count * 30;
@@ -62,8 +90,17 @@ function createBottles(count, minX, maxX, minSpacing) {
   return positions.map((x) => new Bottle(x));
 }
 
+/**
+ * Level created when the page loads, used as the default level of the world.
+ * @type {Level}
+ */
 const level1 = createLevel1();
 
+/**
+ * Creates the background tiles of all layers for the whole width of a level.
+ * @param {number} levelNumber - Number of the level
+ * @returns {BackgroundObject[]} Tiles ordered from back to front
+ */
 function createBackgroundObjects(levelNumber) {
   const baseLayerPaths = [
     "../img/5_background/layers/air.png",

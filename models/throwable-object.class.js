@@ -1,10 +1,22 @@
+/**
+ * Salsa bottle thrown by Pepe. It flies in an arc and breaks on an enemy or on the ground.
+ * @extends MovableObject
+ */
 class ThrowableObject extends MovableObject {
   height = 50;
   width = 50;
   speedY = 50;
   acceleration = 1.5;
   speed = 5;
+  /**
+   * Energy an enemy loses when the bottle hits it.
+   * @type {number}
+   */
   damage = 1;
+  /**
+   * Whether the bottle was thrown with a full charge.
+   * @type {boolean}
+   */
   isFullPower = false;
 
   IMAGES_ROTATION = [
@@ -22,6 +34,12 @@ class ThrowableObject extends MovableObject {
     "img/6_salsa_bottle/bottle_rotation/bottle_splash/6_bottle_splash.png",
   ];
 
+  /**
+   * Creates a bottle and starts its flight.
+   * @param {number} x - Horizontal start position
+   * @param {number} y - Vertical start position
+   * @param {boolean} otherDirection - True to throw the bottle to the left
+   */
   constructor(x, y, otherDirection) {
     super();
     this.x = x;
@@ -34,6 +52,10 @@ class ThrowableObject extends MovableObject {
     this.animate();
   }
 
+  /**
+   * Hitbox insets relative to the image.
+   * @type {Offset}
+   */
   offset = {
     top: 5,
     left: 15,
@@ -41,11 +63,17 @@ class ThrowableObject extends MovableObject {
     bottom: 5,
   };
 
+  /**
+   * Starts the movement and graphics intervals.
+   */
   animate() {
     this.calculateMovement();
     this.changeGraphics();
   }
 
+  /**
+   * Gives the bottle its upward speed and starts the movement interval, which runs 60 times per second and moves it sideways until it breaks.
+   */
   calculateMovement() {
     this.moveInterval = setInterval(() => {
       if (this.isBroken()) {
@@ -63,6 +91,9 @@ class ThrowableObject extends MovableObject {
     this.speedY = 15;
   }
 
+  /**
+   * Starts the graphics interval, which runs every 100 ms and shows the rotation or the splash animation.
+   */
   changeGraphics() {
     this.graphicsInterval = setInterval(() => {
       if (this.isBroken()) {
@@ -73,10 +104,18 @@ class ThrowableObject extends MovableObject {
     }, 100);
   }
 
+  /**
+   * Checks whether the bottle has already shattered.
+   * @returns {boolean} True if the bottle is broken
+   */
   isBroken() {
     return this.energy <= 0;
   }
 
+  /**
+   * Breaks the bottle and plays the breaking sound. Only the first call has an effect.
+   * @override
+   */
   hit() {
     if (!this.isBroken()) {
       this.energy = 0;

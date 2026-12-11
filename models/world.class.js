@@ -1,26 +1,83 @@
+/**
+ * Factor applied to the bottle damage when the throw is fully charged.
+ * @type {number}
+ */
 const FULL_CHARGE_DAMAGE_MULTIPLIER = 2;
+/**
+ * Charge time in milliseconds below which a throw gets no damage bonus.
+ * @type {number}
+ */
 const MIN_CHARGE_TIME = 200;
+/**
+ * Time in milliseconds needed to fully charge a throw.
+ * @type {number}
+ */
 const MAX_CHARGE_TIME = 2000;
 
+/**
+ * The running game. Connects the character, the level and the status bars, runs the game loop and renders every frame.
+ */
 class World {
   character;
   level = level1;
   ctx;
   canvas;
   keyboard;
+  /**
+   * Horizontal canvas offset that makes the view follow Pepe. It is zero or negative.
+   * @type {number}
+   */
   camera_x = 0;
+  /**
+   * Health bar of Pepe.
+   * @type {CharacterBar}
+   */
   statusbar;
   statusbarBoss;
   statusBarCoin;
   statusBarBottle;
+  /**
+   * Bottles that are flying or have just broken.
+   * @type {ThrowableObject[]}
+   */
   throwableObjects = [];
+  /**
+   * Pending timeouts that bring collected bottles back.
+   * @type {Set<number>}
+   */
   bottleRespawnTimeouts = new Set();
+  /**
+   * Timeout that announces a fully charged throw.
+   * @type {number|undefined}
+   */
   chargeFullTimeout;
+  /**
+   * True as soon as the game has been won or lost.
+   * @type {boolean}
+   */
   gameOver = false;
+  /**
+   * Interval ID of the game loop.
+   * @type {number|undefined}
+   */
   runInterval;
+  /**
+   * ID of the next requested animation frame.
+   * @type {number|undefined}
+   */
   drawAnimationFrameId;
+  /**
+   * Distance in pixels the last cloud must be away from the level end before a new one appears.
+   * @type {number}
+   */
   nextCloudSpacing;
 
+  /**
+   * Sets up a new game and immediately starts rendering and the game loop.
+   * @param {HTMLCanvasElement} canvas - Canvas to draw on
+   * @param {Keyboard} keyboard - State of the controls
+   * @param {Level} [level=level1] - Level to play
+   */
   constructor(canvas, keyboard, level = level1) {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
@@ -37,6 +94,9 @@ class World {
     this.run();
   }
 
+  /**
+   * Starts the game loop, which runs 25 times per second, checks collisions, removes old objects, spawns clouds and checks for defeat or victory.
+   */
   run() {
     this.runInterval = setInterval(() => {
       if (this.gameOver) return;
@@ -54,6 +114,9 @@ class World {
     }, 1000 / 25);
   }
 
+  /**
+   * Starts charging a throw. After MAX_CHARGE_TIME Pepe shouts "Full power!" if he has bottles and the game is still running.
+   */
   startThrowCharge() {
     this.chargeFullTimeout = setTimeout(() => {
       if (this.gameOver || this.character.bottleCount <= 0) return;
@@ -62,10 +125,17 @@ class World {
     }, MAX_CHARGE_TIME);
   }
 
+  /**
+   * Cancels the pending "Full power!" announcement.
+   */
   stopThrowCharge() {
     clearTimeout(this.chargeFullTimeout);
   }
 
+  /**
+   * Throws a bottle whose speed and damage grow with the charge time. Plays the throw sound, plus "Take that!" at full charge, and updates the bottle bar. Does nothing without bottles or after the game has ended.
+   * @param {number} duration - Charge time in milliseconds
+   */
   throwBottle(duration) {
     if (this.gameOver || this.character.bottleCount <= 0) return;
 
@@ -100,6 +170,12 @@ class World {
     this.throwableObjects.push(throwableObject);
   }
 
+  /**
+   * Calculates the damage of a bottle from the collected coins and the charge.
+   * @param {number} duration - Charge time in milliseconds, at most MAX_CHARGE_TIME
+   * @param {number} power - Charge level from 0 to 1
+   * @returns {number} Damage of the bottle
+   */
   calculateBottleDamage(duration, power) {
     let damage = 1 + this.character.coinCount * 2;
 
@@ -112,6 +188,9 @@ class World {
     return damage * (1 + (FULL_CHARGE_DAMAGE_MULTIPLIER - 1) * charge);
   }
 
+  /**
+   * Spreads the first clouds across the level with random gaps.
+   */
   createStartClouds() {
     let x = Math.random() * 200;
 
@@ -123,6 +202,9 @@ class World {
     this.nextCloudSpacing = this.getRandomCloudSpacing();
   }
 
+  /**
+   * Collects the bottles Pepe touches if he has room for them. Plays a sound, updates the bottle bar and schedules the respawn.
+   */
   checkBottleCollisions() {
     this.level.bottles = this.level.bottles.filter((bottle) => {
       if (
@@ -143,6 +225,10 @@ class World {
     });
   }
 
+  /**
+   * Puts a collected bottle back into the level after BOTTLE_RESPAWN_TIME.
+   * @param {Bottle} bottle - Bottle that has been collected
+   */
   scheduleBottleRespawn(bottle) {
     const timeout = setTimeout(() => {
       this.bottleRespawnTimeouts.delete(timeout);
@@ -152,18 +238,29 @@ class World {
     this.bottleRespawnTimeouts.add(timeout);
   }
 
+  /**
+   * Picks a random gap between two clouds.
+   * @returns {number} Distance in pixels
+   */
   getRandomCloudSpacing() {
     const range = CLOUD_SPACING_MAX - CLOUD_SPACING_MIN;
     return CLOUD_SPACING_MIN + Math.random() * range;
   }
 
+  /**
+   * Adds a cloud at a random height.
+   * @param {number} x - Horizontal position in the level
+   * @returns {Cloud} The new cloud
+   */
   addCloud(x) {
     const cloud = new Cloud(x, Math.random() * 150);
     this.level.clouds.push(cloud);
     return cloud;
   }
 
-  // Neue Wolke am rechten Mapende, sobald die letzte weit genug weg ist
+  /**
+   * Adds a new cloud at the right end of the level once the last one has moved far enough away.
+   */
   spawnCloudIfNeeded() {
     const rightmostX = Math.max(
       0,
@@ -177,11 +274,18 @@ class World {
     this.nextCloudSpacing = this.getRandomCloudSpacing();
   }
 
+  /**
+   * Adds an enemy to the level and links it to this world.
+   * @param {Chicken} enemy - Enemy to add
+   */
   addEnemy(enemy) {
     enemy.world = this;
     this.level.enemies.push(enemy);
   }
 
+  /**
+   * Gives the character and all enemies a reference to this world.
+   */
   setWorld() {
     this.character.world = this;
 
@@ -190,6 +294,9 @@ class World {
     });
   }
 
+  /**
+   * Handles contact between Pepe and the enemies. Landing on an enemy damages it and bounces Pepe off, while any other contact hurts Pepe and updates the health bar.
+   */
   checkCollisions() {
     this.level.enemies.forEach((enemy) => {
       if (this.character.isCollidingFromAbove(enemy)) {
@@ -208,6 +315,9 @@ class World {
     });
   }
 
+  /**
+   * Collects the coins Pepe touches, plays a sound and updates the coin bar.
+   */
   checkCoinCollisions() {
     this.level.coins = this.level.coins.filter((coin) => {
       if (coin.isCollectable && this.character.isColliding(coin)) {
@@ -222,6 +332,9 @@ class World {
     });
   }
 
+  /**
+   * Breaks bottles that hit an enemy, applies their damage and updates the boss bar. A fully charged bottle also makes the boss scream.
+   */
   checkThrowableObjectCollisions() {
     this.throwableObjects.forEach((throwableObject, index) => {
       this.level.enemies.forEach((enemy) => {
@@ -243,6 +356,9 @@ class World {
     });
   }
 
+  /**
+   * Removes broken bottles one second after they broke.
+   */
   cleanUpThrowableObjects() {
     this.throwableObjects = this.throwableObjects.filter((obj) => {
       if (!obj.isBroken()) return true;
@@ -251,6 +367,9 @@ class World {
     });
   }
 
+  /**
+   * Removes enemies that have been dead for three seconds, as well as living chickens far off the left side of the screen, and stops their intervals.
+   */
   cleanUpEnemies() {
     this.level.enemies = this.level.enemies.filter((enemy) => {
       if (enemy.isDead()) {
@@ -274,6 +393,9 @@ class World {
     });
   }
 
+  /**
+   * Removes clouds that have left the level on the left and stops their intervals.
+   */
   cleanUpClouds() {
     this.level.clouds = this.level.clouds.filter((cloud) => {
       if (cloud.x + cloud.width < 0) {
@@ -285,6 +407,9 @@ class World {
     });
   }
 
+  /**
+   * Ends the game if Pepe is dead and shows the game over screen.
+   */
   checkGameOver() {
     if (this.character.isDead()) {
       this.gameOver = true;
@@ -293,6 +418,9 @@ class World {
     }
   }
 
+  /**
+   * Ends the game if the boss is dead and shows the win screen two seconds later.
+   */
   checkWin() {
     if (this.gameOver) return;
     const boss = this.level.enemies.find((enemy) => enemy instanceof Endboss);
@@ -307,6 +435,9 @@ class World {
     }
   }
 
+  /**
+   * Stops the game loop, the rendering, the timers of all objects and all sounds.
+   */
   stopAllIntervals() {
     clearInterval(this.runInterval);
 
@@ -350,16 +481,25 @@ class World {
     });
   }
 
+  /**
+   * Plays the game over sound and shows the game over screen.
+   */
   showGameOverScreen() {
     AudioHub.playOne(AudioHub.GAME_OVER);
     document.getElementById("game-over-screen").style.display = "flex";
   }
 
+  /**
+   * Plays the victory sound and shows the win screen.
+   */
   showWinScreen() {
     AudioHub.playOne(AudioHub.WIN);
     document.getElementById("win-screen").style.display = "flex";
   }
 
+  /**
+   * Renders one frame and requests the next one. The status bars stay fixed on the screen while everything else scrolls with the camera.
+   */
   draw() {
     this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
 
@@ -387,17 +527,29 @@ class World {
     this.drawAnimationFrameId = requestAnimationFrame(() => this.draw());
   }
 
+  /**
+   * Checks whether Pepe is close enough to the boss to show its health bar.
+   * @returns {boolean|undefined} True within 600 pixels, undefined if there is no boss
+   */
   shouldShowBossBar() {
     const boss = this.level.enemies.find((enemy) => enemy instanceof Endboss);
     return boss && Math.abs(this.character.x - boss.x) < 600;
   }
 
+  /**
+   * Draws a list of objects.
+   * @param {DrawableObject[]} objects - Objects to draw
+   */
   addObjectsToMap(objects) {
     objects.forEach((object) => {
       this.addToMap(object);
     });
   }
 
+  /**
+   * Draws a single object, mirrored if it faces left. Logs a warning if the object has no image.
+   * @param {DrawableObject} movableObject - Object to draw
+   */
   addToMap(movableObject) {
     if (!movableObject?.img) {
       console.warn("Kein Bild für Objekt:", movableObject);
@@ -409,13 +561,16 @@ class World {
     }
 
     movableObject.draw(this.ctx);
-    // movableObject.drawFrame(this.ctx);
 
     if (movableObject.otherDirection) {
       this.flipImageBack(movableObject);
     }
   }
 
+  /**
+   * Mirrors the canvas so that the object is drawn facing left. Must be followed by flipImageBack.
+   * @param {DrawableObject} movableObject - Object about to be drawn
+   */
   flipImage(movableObject) {
     this.ctx.save();
     this.ctx.translate(movableObject.width, 0);
@@ -423,6 +578,10 @@ class World {
     movableObject.x = movableObject.x * -1;
   }
 
+  /**
+   * Restores the canvas and the position of the object after mirrored drawing.
+   * @param {DrawableObject} movableObject - Object that has been drawn
+   */
   flipImageBack(movableObject) {
     movableObject.x = movableObject.x * -1;
     this.ctx.restore();
