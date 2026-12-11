@@ -13,7 +13,7 @@ class MiniChicken extends Chicken {
   IMAGES_DEAD = ["img/3_enemies_chicken/chicken_small/2_dead/dead.png"];
 
   offset = {
-    top: 10,
+    top: 5,
     left: 0,
     right: 0,
     bottom: 5,

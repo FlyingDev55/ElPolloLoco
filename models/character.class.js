@@ -23,7 +23,7 @@ class Character extends MovableObject {
     top: 140,
     left: 25,
     right: 35,
-    bottom: 20,
+    bottom: 10,
   };
 
   IMAGES_IDLE = [

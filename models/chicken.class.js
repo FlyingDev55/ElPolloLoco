@@ -15,7 +15,7 @@ class Chicken extends MovableObject {
   IMAGES_DEAD = ["img/3_enemies_chicken/chicken_normal/2_dead/dead.png"];
 
   offset = {
-    top: 20,
+    top: 5,
     left: 10,
     right: 15,
     bottom: 15,

@@ -55,7 +55,7 @@ class MovableObject extends DrawableObject {
       this.x + this.width - this.offset.right > movableObject.x + offset.left &&
       this.x + this.offset.left <
         movableObject.x + movableObject.width - offset.right &&
-      this.y + this.height + this.offset.bottom >
+      this.y + this.height - this.offset.bottom >
         movableObject.y + offset.top &&
       this.y < movableObject.y + movableObject.height - offset.bottom;
 
