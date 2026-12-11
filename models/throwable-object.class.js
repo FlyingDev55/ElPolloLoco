@@ -5,6 +5,7 @@ class ThrowableObject extends MovableObject {
   acceleration = 1.5;
   speed = 5;
   damage = 1;
+  isFullPower = false;
 
   IMAGES_ROTATION = [
     "img/6_salsa_bottle/bottle_rotation/4_bottle_rotation.png",

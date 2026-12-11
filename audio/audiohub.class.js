@@ -1,6 +1,7 @@
 class AudioHub {
   static MUSIC_VOLUME = 0.3;
   static EFFECTS_VOLUME = 0.7;
+  static VOICE_VOLUME = 0.9;
   static MUTE_STORAGE_KEY = "elPolloLocoMuted";
   static SILENCE_THRESHOLD = 0.001;
 
@@ -8,13 +9,14 @@ class AudioHub {
   static JUMP = "audio/sounds/jump.mp3";
   static COIN = "audio/sounds/coin.mp3";
   static BOTTLE_COLLECT = "audio/sounds/bottle_collect.mp3";
-  static THROW_CHARGE = "audio/sounds/throw_charge.mp3";
-  static CHARGE_FULL = "audio/sounds/charge_full.mp3";
+  static PEPE_FULL_POWER = "audio/sounds/pepe_full_power.mp3";
+  static PEPE_TAKE_THAT = "audio/sounds/pepe_take_that.mp3";
   static THROW = "audio/sounds/throw.mp3";
   static BOTTLE_BREAK = "audio/sounds/bottle_break.mp3";
   static HURT = "audio/sounds/hurt.mp3";
   static CHICKEN_STOMP = "audio/sounds/chicken_stomp.mp3";
   static ENDBOSS_HIT = "audio/sounds/endboss_hit.mp3";
+  static ENDBOSS_PAIN = "audio/sounds/endboss_pain.mp3";
   static CLICK = "audio/sounds/click.mp3";
   static WIN = "audio/sounds/win.mp3";
   static GAME_OVER = "audio/sounds/game_over.mp3";
@@ -24,16 +26,23 @@ class AudioHub {
     AudioHub.JUMP,
     AudioHub.COIN,
     AudioHub.BOTTLE_COLLECT,
-    AudioHub.THROW_CHARGE,
-    AudioHub.CHARGE_FULL,
+    AudioHub.PEPE_FULL_POWER,
+    AudioHub.PEPE_TAKE_THAT,
     AudioHub.THROW,
     AudioHub.BOTTLE_BREAK,
     AudioHub.HURT,
     AudioHub.CHICKEN_STOMP,
     AudioHub.ENDBOSS_HIT,
+    AudioHub.ENDBOSS_PAIN,
     AudioHub.CLICK,
     AudioHub.WIN,
     AudioHub.GAME_OVER,
+  ];
+
+  static voices = [
+    AudioHub.PEPE_FULL_POWER,
+    AudioHub.PEPE_TAKE_THAT,
+    AudioHub.ENDBOSS_PAIN,
   ];
 
   static isMuted = AudioHub.readMuted();
@@ -43,6 +52,7 @@ class AudioHub {
   static masterGain = null;
   static musicGain = null;
   static effectsGain = null;
+  static voiceGain = null;
   static musicSource = null;
   static isMusicRequested = false;
 
@@ -96,6 +106,10 @@ class AudioHub {
       AudioHub.EFFECTS_VOLUME,
       AudioHub.masterGain,
     );
+    AudioHub.voiceGain = AudioHub.createGain(
+      AudioHub.VOICE_VOLUME,
+      AudioHub.masterGain,
+    );
   }
 
   static createGain(volume, output) {
@@ -126,19 +140,21 @@ class AudioHub {
     source.loopEnd = (last + 1) / source.buffer.sampleRate;
   }
 
-  static playOne(sound, loop = false) {
+  static playOne(sound) {
     // instrumentId nur wichtig für die Visualisierung
     if (AudioHub.isMuted || document.hidden) return;
 
     AudioHub.unlock();
-    const source = AudioHub.createSource(sound, AudioHub.effectsGain);
-    if (!source) return;
+    const isVoice = AudioHub.voices.includes(sound);
+    if (isVoice) AudioHub.stopOne(sound);
 
-    if (loop) AudioHub.setSeamlessLoop(source);
+    const output = isVoice ? AudioHub.voiceGain : AudioHub.effectsGain;
+    const source = AudioHub.createSource(sound, output);
+    if (!source) return;
 
     AudioHub.playingSounds.set(source, sound);
     source.onended = () => AudioHub.playingSounds.delete(source);
-    source.start(0, source.loopStart);
+    source.start();
   }
 
   static startMusic() {

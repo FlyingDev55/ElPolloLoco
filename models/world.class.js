@@ -1,6 +1,6 @@
 const FULL_CHARGE_DAMAGE_MULTIPLIER = 2;
 const MIN_CHARGE_TIME = 200;
-const MAX_CHARGE_TIME = 3000;
+const MAX_CHARGE_TIME = 2000;
 
 class World {
   character;
@@ -55,18 +55,15 @@ class World {
   }
 
   startThrowCharge() {
-    if (this.gameOver || this.character.bottleCount <= 0) return;
-
-    AudioHub.playOne(AudioHub.THROW_CHARGE, true);
-
     this.chargeFullTimeout = setTimeout(() => {
-      AudioHub.playOne(AudioHub.CHARGE_FULL);
+      if (this.gameOver || this.character.bottleCount <= 0) return;
+
+      AudioHub.playOne(AudioHub.PEPE_FULL_POWER);
     }, MAX_CHARGE_TIME);
   }
 
   stopThrowCharge() {
     clearTimeout(this.chargeFullTimeout);
-    AudioHub.stopOne(AudioHub.THROW_CHARGE);
   }
 
   throwBottle(duration) {
@@ -87,6 +84,12 @@ class World {
     throwableObject.speedY = 10 + power * 10;
 
     throwableObject.damage = this.calculateBottleDamage(limitedDuration, power);
+    throwableObject.isFullPower = power === 1;
+
+    if (throwableObject.isFullPower) {
+      AudioHub.stopOne(AudioHub.PEPE_FULL_POWER);
+      AudioHub.playOne(AudioHub.PEPE_TAKE_THAT);
+    }
 
     this.character.useBottle();
 
@@ -162,7 +165,10 @@ class World {
 
   // Neue Wolke am rechten Mapende, sobald die letzte weit genug weg ist
   spawnCloudIfNeeded() {
-    const rightmostX = Math.max(0, ...this.level.clouds.map((cloud) => cloud.x));
+    const rightmostX = Math.max(
+      0,
+      ...this.level.clouds.map((cloud) => cloud.x),
+    );
 
     if (this.level.levelWidth - rightmostX < this.nextCloudSpacing) return;
 
@@ -219,10 +225,7 @@ class World {
   checkThrowableObjectCollisions() {
     this.throwableObjects.forEach((throwableObject, index) => {
       this.level.enemies.forEach((enemy) => {
-        if (
-          !throwableObject.isBroken() &&
-          throwableObject.isColliding(enemy)
-        ) {
+        if (!throwableObject.isBroken() && throwableObject.isColliding(enemy)) {
           console.log("Throwable object hit enemy!", enemy);
           throwableObject.hit();
           enemy.takeDamage(throwableObject.damage);
@@ -230,6 +233,10 @@ class World {
           console.log(`Enemy energy after hit: ${enemy.energy}`);
           if (enemy instanceof Endboss) {
             this.statusbarBoss.setPercentage(enemy.energy);
+
+            if (throwableObject.isFullPower) {
+              AudioHub.playOne(AudioHub.ENDBOSS_PAIN);
+            }
           }
         }
       });
